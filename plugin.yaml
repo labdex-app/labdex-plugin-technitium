@@ -3,7 +3,7 @@ name: Technitium DNS
 kind: integration
 tags: [dns, discovery]
 provides: [discovery, dns]
-version: "1.4"
+version: "1.5"
 labdex: ">=1.3,<2"
 description: Keeps a Technitium zone in sync with the inventory, plus zone-wide records of your own (per-host records are on each host's DNS tab), and shows which records in the zone belong to a host.
 settings:
@@ -15,6 +15,7 @@ settings:
   - {key: verify_tls, label: Verify TLS certificate, type: bool, default: true}
   - {key: ca_file, label: CA bundle path, type: string}
   - {key: split_horizon, label: Give public service names their own zone, type: bool, default: true, help: "A service marked public with a public name (photos.example.com) gets a zone of that exact name here, answering with the internal address; the rest of example.com still resolves outside"}
+  - {key: owner_records, label: Ownership TXT records, type: bool, default: true, help: "Adds _owner.<type>.<name> TXT heritage=labdex next to every record labdex manages, so anyone looking at the zone sees which tool owns a record (external-dns and Ansible use the same prefix)"}
   - {key: allow_delete, label: Delete records that left the inventory, type: bool, default: true, help: Only records labdex created (comment "labdex")}
   - key: custom_records
     label: Custom records

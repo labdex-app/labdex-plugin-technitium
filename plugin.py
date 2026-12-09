@@ -179,9 +179,28 @@ class Plugin(Base):
             add(r["fqdn"].lower(), r["type"], r["value"], "inventory", host, r.get("public", False))
         for r in self.settings.get("custom_records") or []:
             add(self._abs(r.get("name"), self.zone), r["type"], r["value"], "custom")
+        if self.settings.get("owner_records", True):
+            self._add_owner_records(out)
         if no_zone:
             self.log("no zone on the server for: " + ", ".join(sorted(no_zone)) + " (create the zone in Technitium to publish these)")
         return out
+
+    @staticmethod
+    def _add_owner_records(out: dict) -> None:
+        """One ownership TXT record per managed name and type:
+        _owner.<type>.<name>  "heritage=labdex,source=<inventory|custom>[,host=<host>]".
+        The same _owner prefix external-dns (heritage=external-dns) and Ansible (heritage=ansible)
+        use, so every record in the zone says which tool owns it. A prefix, because a CNAME
+        cannot share its name with a TXT. These TXT records are managed like any other
+        (comment "labdex"), so they go when their record goes."""
+        seen = set()
+        for (name, rtype, _), meta in list(out.items()):
+            if name.startswith("_owner.") or (name, rtype) in seen:
+                continue
+            seen.add((name, rtype))
+            value = f"heritage=labdex,source={meta['source']}" + (f",host={meta['host']}" if meta["host"] else "")
+            out.setdefault(_key(f"_owner.{rtype.lower()}.{name}", "TXT", _norm_value("TXT", value)),
+                           {"source": meta["source"], "host": meta["host"], "zone": meta["zone"]})
 
     # ---------------------------------------------------------------- sync
     def plan_sync_records(self, params):
